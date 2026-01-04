@@ -96,7 +96,7 @@ function GameController(
 
     const checkWin = (name, token) => {
         // checking row win
-    
+
         for (let r = 0; r <= boardArray.length - 1; r++) {
             let win = true;
             for (let c = 0; c <= boardArray[r].length - 1; c++) {
@@ -107,7 +107,7 @@ function GameController(
             }
             if (win) {
                 board.printBoard();
-                return  `${name} wins the row`;
+                return {win : true, type: "row", name: name};
             }
         }
 
@@ -122,7 +122,7 @@ function GameController(
             }
             if (win) {
                 board.printBoard();
-                return  `${name} wins the column`;
+                return {win: true, type: "column", name: name};
             }
         }
 
@@ -135,7 +135,7 @@ function GameController(
             }
         }
         if (win) {
-            return `${name} wins the main diagonal`;
+            return {win: true, type: "main-diagonal", name: name};
         }
         else {
             win = true;
@@ -146,79 +146,87 @@ function GameController(
                 }
             }
             if (win) {
-                return  `${name} wins the anti-diagonal`;
+                return {win: true, type: "anti-diagonal", name: name};
             }
         }
-        return win;
+        return {win: false};
     }
 
-    
+    let gameOver = false;
+
     const playRound = (row, column) => {
+        if (gameOver) return "Game Over"
         // Drop a token for the current player
         const playerName = getActivePlayer().name;
         const playerToken = getActivePlayer().token;
-        console.log(`Dropping ${playerName}'s token into row:${row} and column:${column}...`);
-        
+
+        console.log(`Dropping ${playerName}'s token into row: ${row} and column: ${column}...`);
         const success = board.dropToken(row, column, playerToken);
         if (!success) {
             return ("Invalid row and column re-enter the values.");
         }
+        const won = checkWin(playerName, playerToken);
 
+        if (won.win) {
+            gameOver = true;
+            const winner = won.name;
+            const position = won.type;
+            console.log(winner +" won the"+  position);
+            return `${winner} won the ${position}`;
+        }
         else {
-            const win = checkWin(playerName, playerToken);
-            if (!win) {
-                switchPlayer();
-                printNewRound(); 
-
+            let availability = 0;
+            for (let r = 0; r <= boardArray.length - 1; r++) {
+                for (let c = 0; c <= boardArray[r].length - 1; c++) {
+                    if (boardArray[r][c].getValue() === 0) {
+                        availability++;
+                        console.log(availability);
+                    }
+                }
+            }
+            if (availability === 0) {
+                return "game ends. no space";
             }
             else {
-                console.log(checkWin(playerName, playerToken));
-                
-            }   
+                switchPlayer();
+                printNewRound(); 
+            }
         }
+        
+        // else {
+        //     const win = checkWin(playerName, playerToken);
+        //     if (!win) {
+                
+        //     }
+        //     else {
+        //         const winner = win.name;
+        //         const position = win.type;
+        //         console.log(winner +" won the"+  position);
+        //         return `${winner} won the ${position}`;
+        //     }   
+        // }
     }
+
+
     printNewRound();
     return { getBoard, getActivePlayer, playRound, checkWin };
 }
 game = GameController();
 
-//check anti-diagonal win
-// console.log(game.playRound(0,3));
-// console.log(game.playRound(0,1));
-// console.log(game.playRound(1,2));
-// console.log(game.playRound(0,2));
-// console.log(game.playRound(2,1));
-// console.log(game.playRound(0,0));
-// console.log(game.playRound(3,0));
-
-// check row win
-// console.log(game.playRound(0,0));
-// console.log(game.playRound(1,1));
-// console.log(game.playRound(0,1));
-// console.log(game.playRound(1,2));
-// console.log(game.playRound(0,2));
-// console.log(game.playRound(1,0));
-// console.log(game.playRound(0,3));
-
-//check column win
-// console.log(game.playRound(0,0));
-// console.log(game.playRound(0,3));
-// console.log(game.playRound(1,0));
-// console.log(game.playRound(0,2));
-// console.log(game.playRound(2,0));
-// console.log(game.playRound(0,1));
-// console.log(game.playRound(3,0));
-
 // DOM Display handler
+
+
 const buttons = document.querySelectorAll("button");
+const statusBoard = document.querySelector(".status");
 buttons.forEach(button => button.textContent = "");
 buttons.forEach((button, index) => {
     const row = Math.floor(index / gameSize);
     const col = index % gameSize;
 
     button.addEventListener("click", () => {
-        game.playRound(row, col);
+        const status = game.playRound(row, col);
         updateDisplay();
+        statusBoard.textContent = status;
     });
 });
 
@@ -226,7 +234,6 @@ function updateDisplay() {
     const buttons = document.querySelectorAll("button");
     const board = game.getBoard();
     buttons.forEach((button, index) => {
-
         const row = Math.floor(index / gameSize);
         const col = index % gameSize;
         let value = board[row][col].getValue();
